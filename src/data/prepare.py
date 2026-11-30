@@ -39,22 +39,20 @@ MAX_SIDE = 320  # images are stored small; the model resizes to 224
 
 
 def kaggle_download(slug: str, dest: Path) -> None:
-    try:
-        from kaggle.api.kaggle_api_extended import KaggleApi
-    except ImportError as e:  # pragma: no cover
-        raise SystemExit("pip install kaggle") from e
-    api = KaggleApi()
-    try:
-        api.authenticate()
-    except Exception as e:
-        raise SystemExit(
-            "Kaggle API token not found. Create one at https://www.kaggle.com/settings "
-            "(API -> Create New Token) and save it as ~/.kaggle/kaggle.json, "
-            "or set KAGGLE_USERNAME and KAGGLE_KEY."
-        ) from e
+    """Download with the Kaggle CLI, which reads ~/.kaggle/access_token, KAGGLE_API_TOKEN or ~/.kaggle/kaggle.json."""
+    import shutil as _sh
+    import subprocess
+    import sys
+
+    exe = _sh.which("kaggle") or str(Path(sys.executable).parent / "kaggle")
     dest.mkdir(parents=True, exist_ok=True)
     print(f"Downloading {slug} -> {dest}")
-    api.dataset_download_files(slug, path=str(dest), unzip=True, quiet=False)
+    r = subprocess.run([exe, "datasets", "download", "-d", slug, "-p", str(dest), "--unzip"])
+    if r.returncode != 0:
+        raise SystemExit(
+            "Kaggle download failed. Create an API token at https://www.kaggle.com/settings (API section) and save it "
+            "to ~/.kaggle/access_token (or legacy ~/.kaggle/kaggle.json), or run `kaggle auth login`."
+        )
 
 
 def _find(root: Path, pattern: str) -> Path:

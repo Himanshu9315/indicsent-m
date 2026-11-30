@@ -18,7 +18,7 @@ class ImageEncoder(nn.Module):
         super().__init__()
         self.name = name
         self.kind = "cnn" if "resnet" in name.lower() else ("clip" if "clip" in name.lower() else "vit")
-        self._spatial: torch.Tensor | None = None
+        self._cam_src: torch.Tensor | None = None
         self.keep_spatial_grad = False  # set by explain.py for Grad-CAM
         if self.kind == "cnn":
             import timm
@@ -46,19 +46,31 @@ class ImageEncoder(nn.Module):
             return self.model.vision_model.encoder.layers
         return self.model.encoder.layer
 
+    def cam_activations(self) -> tuple[torch.Tensor, torch.Tensor]:
+        """(activations, gradients) as [B, N, C] patch grids for Grad-CAM, after a backward pass."""
+        a, g = self._cam_src, self._cam_src.grad
+        if self.kind == "cnn":
+            return a.flatten(2).transpose(1, 2), g.flatten(2).transpose(1, 2)
+        return a[:, 1:], g[:, 1:]  # drop CLS
+
     def forward(self, pixel_values: torch.Tensor) -> dict[str, torch.Tensor]:
         if self.kind == "cnn":
             fmap = self.model.forward_features(pixel_values)  # [B, C, H, W]
+            cam_src = fmap
             spatial = fmap.flatten(2).transpose(1, 2)  # [B, HW, C]
             tokens = self.proj(spatial)
             pooled = self.proj(fmap.mean(dim=(2, 3)))
         else:
-            h = self.model(pixel_values=pixel_values).last_hidden_state
+            out = self.model(pixel_values=pixel_values, output_hidden_states=self.keep_spatial_grad)
+            h = out.last_hidden_state
             pooled, tokens = h[:, 0], h[:, 1:]
+            # For Grad-CAM use the input to the last block: the final CLS token attends to it,
+            # whereas the final patch tokens do not feed CLS-only heads.
+            cam_src = out.hidden_states[-2] if self.keep_spatial_grad else h
             spatial = tokens
-        if self.keep_spatial_grad and spatial.requires_grad:
-            spatial.retain_grad()
-        self._spatial = spatial
+        if self.keep_spatial_grad and cam_src.requires_grad:
+            cam_src.retain_grad()  # retain on the tensor the forward pass actually uses
+        self._cam_src = cam_src
         return {"pooled": pooled, "tokens": tokens, "spatial": spatial}
 
 

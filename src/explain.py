@@ -88,8 +88,7 @@ class Explainer:
         with torch.enable_grad():
             logits = self.model(**batch)
             logits[0, target].backward()
-        A = self.model.image_encoder._spatial  # [1, N, C]
-        G = A.grad
+        A, G = self.model.image_encoder.cam_activations()  # [1, N, C] each
         w = G.mean(dim=1, keepdim=True)  # channel weights
         cam = F.relu((w * A).sum(-1))[0]  # [N]
         side = int(round(cam.numel() ** 0.5))

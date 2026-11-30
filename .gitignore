@@ -27,3 +27,4 @@ mlartifacts/
 results_smoke/
 data/smoke/
 cache/
+!results/runs.csv

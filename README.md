@@ -52,7 +52,23 @@ Default dataset: **Memotion 7k** on Kaggle ([`williamscott701/memotion-dataset-7
 
 Caveat: Memotion 7k text is mostly English (Indian internet memes), with some Hinglish. For Hindi/Hinglish (Memotion 3.0) or Bengali (MemoSen), request access as described in AGENTS.md §5 and add a loader in `src/data/prepare.py`.
 
-**Kaggle API token:** at https://www.kaggle.com/settings, go to *API* and click *Create New Token*. Save the downloaded `kaggle.json` as `~/.kaggle/kaggle.json` (`chmod 600` it). The Docker services mount that folder read-only. Never commit the token.
+**Kaggle API token:** at https://www.kaggle.com/settings, go to *API* and click *Generate New Token*. Save the token without pasting it anywhere else:
+
+```bash
+mkdir -p ~/.kaggle && read -rs "?Paste Kaggle token: " T && printf '%s' "$T" > ~/.kaggle/access_token && chmod 600 ~/.kaggle/access_token && unset T
+```
+
+A legacy `~/.kaggle/kaggle.json` also works. The Docker services mount `~/.kaggle` read-only. Never commit the token.
+
+**After preparation (seed 42):** 6,991 memes (1 unreadable image skipped).
+
+| Split | Negative | Neutral | Positive | Total |
+|---|---|---|---|---|
+| Train | 442 | 1,540 | 2,911 | 4,893 |
+| Val | 95 | 330 | 624 | 1,049 |
+| Test | 94 | 331 | 624 | 1,049 |
+
+Only 9% of memes are negative, so the headline metric is macro F1 with class-weighted loss. `langid` tags 91% of the text as English; its other tags (fr, pl, mt, …) are mostly mislabelled short English or Hinglish captions. Kaggle lists the dataset licence as "other", so check the dataset page before redistributing images.
 
 ```bash
 python -m src.data.prepare --source memotion7k --download     # download + process
@@ -137,7 +153,27 @@ app/demo.py         Gradio demo                    notebooks/        EDA, paper 
 scripts/            run_all.sh, smoke.sh           tests/            pytest -q
 ```
 
-## 7. Status
+## 7. Results so far (frozen encoders, Memotion 7k test set, 3 seeds)
+
+Produced with `python -m src.fast` on an Apple M5 (about 45 min including feature caching). These are frozen-encoder baselines; full fine-tuning (`src.train`) has not been run yet.
+
+| Run (frozen encoders) | Macro F1 | Accuracy | Macro P | Macro R | Weighted F1 |
+|---|---|---|---|---|---|
+| fusion_concat_frozen | 0.351 ± 0.003 | 0.481 ± 0.014 | 0.355 | 0.357 | 0.476 |
+| fusion_late_frozen | 0.344 ± 0.018 | 0.457 ± 0.056 | 0.355 | 0.356 | 0.454 |
+| text_xlmr_frozen | 0.342 ± 0.003 | 0.490 ± 0.068 | 0.342 | 0.362 | 0.480 |
+| image_vit_frozen | 0.333 ± 0.008 | 0.382 ± 0.018 | 0.352 | 0.365 | 0.409 |
+| fusion_attention_frozen | 0.331 ± 0.015 | 0.477 ± 0.017 | 0.331 | 0.333 | 0.469 |
+| image_resnet_frozen | 0.325 ± 0.007 | 0.396 ± 0.021 | 0.332 | 0.339 | 0.412 |
+| text_indicbert_frozen | 0.322 ± 0.009 | 0.432 ± 0.028 | 0.326 | 0.334 | 0.435 |
+
+- Best: concat fusion, 0.351 ± 0.003 macro F1, versus 0.342 for the best text-only model (XLM-R) and 0.333 for the best image-only model (ViT). The gaps are small: about one point over text-only.
+- Cross-attention fusion does worse than concat when its encoders are frozen; it may need fine-tuned encoders.
+- All models find the negative class hard (9% of data). See `docs/figures/confusion_fusion_concat.png`.
+- `python -m src.explain --run results/fusion_concat_frozen_s43 --n 8` writes the qualitative figure. It is not committed because it shows dataset images.
+
+## 8. Status
 
 - Done: data pipeline, all 7 model configs, MLflow tracking, explainability, demo, tests, Docker.
-- To do: full runs on Memotion 7k on a GPU, then fill in the paper and slides from `results/summary.csv`.
+- Done: frozen-encoder runs for all 7 configs × 3 seeds (table above).
+- To do: full fine-tuning on a CUDA GPU (e.g. a Colab A100), ablations (emoji, transliteration), then the paper and slides.
