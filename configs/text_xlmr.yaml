@@ -1,0 +1,4 @@
+run_name: text_xlmr
+model:
+  type: text
+  text_encoder: xlm-roberta-base

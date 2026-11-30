@@ -1,0 +1,4 @@
+run_name: image_vit
+model:
+  type: image
+  image_encoder: google/vit-base-patch16-224-in21k

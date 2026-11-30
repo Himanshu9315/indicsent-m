@@ -1,0 +1,9 @@
+run_name: fusion_concat
+model:
+  type: fusion
+  fusion: concat
+  text_encoder: xlm-roberta-base
+  image_encoder: google/vit-base-patch16-224-in21k
+train:
+  freeze_encoders_epochs: 2   # weak-GPU schedule from AGENTS.md §6
+  unfreeze_top_layers: 4

@@ -23,5 +23,5 @@ RUN pip install -r requirements.txt
 
 COPY . .
 
-EXPOSE 7860
+EXPOSE 7860 5000 8888
 CMD ["python", "-m", "src.env_check"]

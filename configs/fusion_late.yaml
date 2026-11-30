@@ -1,0 +1,8 @@
+# Set text_encoder / image_encoder to the best unimodal encoders from runs 1-4.
+run_name: fusion_late
+model:
+  type: fusion
+  fusion: late
+  late_mode: learned
+  text_encoder: xlm-roberta-base
+  image_encoder: google/vit-base-patch16-224-in21k

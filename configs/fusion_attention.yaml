@@ -1,0 +1,10 @@
+run_name: fusion_attention
+model:
+  type: fusion
+  fusion: attention
+  num_heads: 8
+  text_encoder: xlm-roberta-base
+  image_encoder: google/vit-base-patch16-224-in21k
+train:
+  freeze_encoders_epochs: 2
+  unfreeze_top_layers: 4

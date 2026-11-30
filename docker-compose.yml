@@ -1,24 +1,42 @@
-# docker compose run --rm dev bash      -> shell with the repo mounted at /workspace
-# docker compose run --rm dev pytest -q -> run tests
-# docker compose up demo                -> Gradio demo on http://localhost:7860 (once app/demo.py exists)
+# docker compose run --rm dev bash         -> shell with the repo mounted at /workspace
+# docker compose run --rm dev pytest -q    -> run tests
+# docker compose up mlflow                 -> MLflow UI on http://localhost:5050
+# docker compose up demo                   -> Gradio demo on http://localhost:7860
+# docker compose up jupyter                -> JupyterLab on http://localhost:8888 (login link with token in the logs)
+# Ports are bound to 127.0.0.1, so the services are only reachable from this computer.
 x-common: &common
   image: ghcr.io/himanshu9315/indicsent-m:latest
   build: .
   volumes:
     - .:/workspace
     - hf-cache:/cache
+    - ${HOME}/.kaggle:/root/.kaggle:ro   # Kaggle API token, used only by the data download
   working_dir: /workspace
+  environment:
+    MLFLOW_TRACKING_URI: sqlite:///mlruns/mlflow.db
 
 services:
   dev:
     <<: *common
     command: python -m src.env_check
 
+  mlflow:
+    <<: *common
+    command: mlflow ui --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:///mlruns/mlflow.db
+    ports:
+      - "127.0.0.1:5050:5000"
+
   demo:
     <<: *common
     command: python app/demo.py
     ports:
-      - "7860:7860"
+      - "127.0.0.1:7860:7860"
+
+  jupyter:
+    <<: *common
+    command: jupyter lab --ip 0.0.0.0 --port 8888 --no-browser --allow-root
+    ports:
+      - "127.0.0.1:8888:8888"
 
 volumes:
   hf-cache:

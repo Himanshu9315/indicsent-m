@@ -21,3 +21,9 @@ __pycache__/
 .pytest_cache/
 wandb/
 .DS_Store
+# MLflow
+mlruns/
+mlartifacts/
+results_smoke/
+data/smoke/
+cache/

@@ -1,0 +1,6 @@
+run_name: image_resnet
+model:
+  type: image
+  image_encoder: resnet50
+train:
+  lr_encoder: 1.0e-4

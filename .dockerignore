@@ -23,3 +23,8 @@ wandb/
 .DS_Store
 .git/
 docs/*.pdf
+mlruns/
+mlartifacts/
+results_smoke/
+cache/
+.venv/
