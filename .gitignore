@@ -1,0 +1,23 @@
+# Data, weights, secrets (AGENTS.md §2.7)
+data/raw/*
+data/processed/*
+!data/**/.gitkeep
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+.env
+.env.*
+# Run outputs (keep the folder and the summary table)
+results/*
+!results/.gitkeep
+!results/summary.csv
+# Python / tooling
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+.pytest_cache/
+wandb/
+.DS_Store

@@ -1,0 +1,24 @@
+# docker compose run --rm dev bash      -> shell with the repo mounted at /workspace
+# docker compose run --rm dev pytest -q -> run tests
+# docker compose up demo                -> Gradio demo on http://localhost:7860 (once app/demo.py exists)
+x-common: &common
+  image: ghcr.io/himanshu9315/indicsent-m:latest
+  build: .
+  volumes:
+    - .:/workspace
+    - hf-cache:/cache
+  working_dir: /workspace
+
+services:
+  dev:
+    <<: *common
+    command: python -m src.env_check
+
+  demo:
+    <<: *common
+    command: python app/demo.py
+    ports:
+      - "7860:7860"
+
+volumes:
+  hf-cache:
